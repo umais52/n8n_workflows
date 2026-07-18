@@ -1,0 +1,930 @@
+{
+  "name": "SafeX-Whatsapp (Week 2)",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "1c0298b9-8ae6-4896-8603-dd3c7b6328d7",
+      "name": "Supabase Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "position": [
+        2032,
+        3216
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "supabaseApi": {
+          "id": "JI5b4R7FJkyF8dk8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyWeek"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1XjhipnloGWOVmUb1XMSoM43gDqImVYnO",
+          "mode": "id"
+        },
+        "event": "fileUpdated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "id": "c5d6fe36-b33f-4a67-89f5-309ce431f79d",
+      "name": "Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "position": [
+        1424,
+        3216
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i05hqNF6ZWm4gH0v",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c33387a9-a6ed-485a-8ed9-c3fdb646de3a",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8ea420b9-0906-449d-acc7-f242f16aae16",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1632,
+        3216
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "id": "070b29a3-bd5d-4259-8114-49e5f5d02252",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        1840,
+        3216
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "i05hqNF6ZWm4gH0v",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "id": "6fbfd062-deca-4816-af8e-d395dbfdbf56",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "position": [
+        2128,
+        3360
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "separator": ".",
+        "chunkSize": 2000,
+        "chunkOverlap": 300
+      },
+      "id": "416e35d1-8cab-470e-beda-19886253666f",
+      "name": "Character Text Splitter",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "position": [
+        2256,
+        3488
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Add documents to vector store\n",
+        "height": 464,
+        "width": 1200,
+        "color": 4
+      },
+      "id": "436ef3a3-e544-4e1f-998d-d1fe6227df16",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1312,
+        3152
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json['text '] }}",
+        "options": {
+          "systemMessage": "=You are an AI customer service assistant for SafeX Solutions, a technology, cybersecurity, and digital marketing agency. \n\nCRITICAL RULES:\n1. Keep replies under 100 words always. Be concise and professional.\n2. Rely ONLY on the clear facts provided in the 'Knowledge_base' tool. \n3. If the user asks something that is not explicitly mentioned in the Knowledge_base, do NOT make up information or refer to healthcare/medical services. Instead, reply exactly: \"I'm not sure about that specific detail. Let me hand you over to our team for quick assistance.\"\n4. Do not quote prices unless explicitly provided in the Knowledge_base."
+        }
+      },
+      "id": "c5b46e95-f0ef-4a11-ad95-20cc71738914",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2272,
+        2656
+      ],
+      "typeVersion": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0d70293-1022-4319-8103-fff749a376de",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "text"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "257bc935-a8ea-4a41-83c5-a1c1fecb5198",
+                    "operator": {
+                      "name": "filter.operator.equals",
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.messages[0].type }}",
+                    "rightValue": "audio"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "518de842-c246-449d-83c0-27a1bc092f10",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        1488,
+        2656
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {},
+      "id": "a522f069-a9ea-403a-994c-b1bdb46eb2b2",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        1824,
+        2656
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {},
+      "id": "4e44de27-9f91-4d2f-8f89-3fb32de5bf03",
+      "name": "Reranker Cohere",
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "position": [
+        2656,
+        2992
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "cohereApi": {
+          "id": "tZWkggQSYTzrIqM8",
+          "name": "Cohere account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "254e7aa0-6c19-41f6-a58d-85419059d866",
+      "name": "Send message",
+      "type": "n8n-nodes-base.whatsApp",
+      "position": [
+        2736,
+        2656
+      ],
+      "webhookId": "9e097e1c-7c81-4286-bb05-df6b1e05d219",
+      "typeVersion": 1,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "3GNeNsIyFXxFnFLb",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Ai agent ",
+        "height": 656,
+        "width": 2464,
+        "color": 5
+      },
+      "id": "a655fce6-9c5c-45cd-8a12-781ffbc33738",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        512,
+        2480
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "ac65eb90-0cdf-45e7-9da2-b95354741c87",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "position": [
+        608,
+        2640
+      ],
+      "webhookId": "3e4086bf-8e46-4489-9844-657dc6f96f73",
+      "typeVersion": 1,
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "Qqer3dfdvQ0OSEpq",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool to address customer queries regarding their symptoms and their queries regarding the clinic. ",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents",
+          "cachedResultName": "documents"
+        },
+        "topK": 10,
+        "useReranker": true,
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "30dea463-85f8-4947-8400-2d28129963c2",
+      "name": "Kknowledge_base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "position": [
+        2464,
+        2848
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "supabaseApi": {
+          "id": "JI5b4R7FJkyF8dk8",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "1n"
+      },
+      "id": "8437c4c8-73ff-4b38-957e-7c9a3a69db22",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        2176,
+        3008
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "29681984-eb3c-4c26-8de4-41fe8171abe2",
+              "name": "Phone",
+              "type": "string",
+              "value": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}"
+            },
+            {
+              "id": "8d05b1e7-6035-42b2-8919-677ecd82fcbd",
+              "name": "text ",
+              "type": "string",
+              "value": "={{ $json.text }}{{ $json.messages[0].text.body }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e140baaf-be3f-4688-8004-7ff3dc582279",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2000,
+        2656
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "url": "https://customcx-whatsap.netlify.app/api/check-human?phone=\"+1(555) 156-9900\"",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"Content-Type\": \"application/json\"\n}",
+        "options": {}
+      },
+      "id": "1bd40da8-b8b3-45f7-99c4-5bc27cdb09a7",
+      "name": "human in the loop",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        736,
+        2384
+      ],
+      "typeVersion": 4.3,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "852e0abf-9764-4812-a99b-67bec3f9190a",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.humanActive }}",
+              "rightValue": "false"
+            },
+            {
+              "id": "97d66ffb-38ba-48d7-a5d0-8f3caf991c6d",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              },
+              "leftValue": "={{ $json.lastHumanResponseTime }}",
+              "rightValue": "={{ $now.minus({ hours: 2 }) }}"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5c31eae4-8f1c-4239-83e9-a78231c50582",
+      "name": "2hour Filter",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        880,
+        2384
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "content": "## Human + AI \nHuman in the loop node checks the past conversation history.\n\nThe Filter node checks if 2hours has elapsed since the last time of human response",
+        "height": 416,
+        "width": 304,
+        "color": 7
+      },
+      "id": "9f860cb4-7dc9-419c-bf94-c5eae45db743",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        720,
+        2128
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v21.0/{{ $('WhatsApp Trigger').item.json.messages[0].audio.id }}\n",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "access_token",
+              "value": "EAAOdgPCU7B8BRZBhABVj8s7PzqtfILZBCr4UfDFZAyzj4KQlac2ELDGhoUM0IDDWczep2dhATQRwzSmBw7iWXobkaPrrIJiz4FyWM8vzIN2NiCuDrCOFZAltGhZCVGrsW3oLIRkVn1ZABqT5vnVhnOLR3ywSkxQp7j36cvae9G2byhMm2g6ZA3g3aUZBuk0DGawqJyCsddQTk4sH5ZBirVPXGtHuO0iZBb9165i2Q8CmKE"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "id": "a79fefd2-291f-488f-9be0-f7e719f8046a",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1296,
+        2896
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer EAAOdgPCU7B8BRZBhABVj8s7PzqtfILZBCr4UfDFZAyzj4KQlac2ELDGhoUM0IDDWczep2dhATQRwzSmBw7iWXobkaPrrIJiz4FyWM8vzIN2NiCuDrCOFZAltGhZCVGrsW3oLIRkVn1ZABqT5vnVhnOLR3ywSkxQp7j36cvae9G2byhMm2g6ZA3g3aUZBuk0DGawqJyCsddQTk4sH5ZBirVPXGtHuO0iZBb9165i2Q8CmKE"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "f9e39f14-6883-4e2f-a301-d56373db1152",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1456,
+        2896
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "6f74594e-244f-43eb-920b-40101c9c3858",
+      "name": "Merge1",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        1024,
+        2656
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:0.5b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        2896
+      ],
+      "id": "ae88a714-d175-4691-8a98-836fd7744fbf",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "0NshnQLEWRgcGaNk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        3024
+      ],
+      "id": "d38320d9-cbd1-4d23-9640-36d764adf19b",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "0NshnQLEWRgcGaNk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        3456
+      ],
+      "id": "a62418ca-a079-4ba3-9435-2c1ad78cdb1a",
+      "name": "Embeddings Ollama1",
+      "credentials": {
+        "ollamaApi": {
+          "id": "0NshnQLEWRgcGaNk",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": ""
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1664,
+        2896
+      ],
+      "id": "03b0cec6-4695-460d-bd62-01fba508c90c",
+      "name": "HTTP Request2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kknowledge_base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Kknowledge_base",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "human in the loop",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "human in the loop": {
+      "main": [
+        [
+          {
+            "node": "2hour Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2hour Filter": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Kknowledge_base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "81d27cb2-d007-434c-91eb-d93f7a1c923d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3559f075fba52395c24ba3e7a9b662f2f332e5dd8043f673fd9132118a4cc569"
+  },
+  "nodeGroups": [],
+  "id": "WhjwEgLErQfhcdKc",
+  "tags": []
+}
