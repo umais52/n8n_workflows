@@ -1,0 +1,2517 @@
+{
+  "name": "water delivery",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": [
+            "all"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        320
+      ],
+      "id": "13686656-a12e-4e38-8f2e-3916151824ea",
+      "name": "WhatsApp Trigger",
+      "webhookId": "3b4da621-09ac-41ae-9cfb-83a37c8d3ffa",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "GrjVfYHVOqwpNerI",
+          "name": "Pani wala bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Access the first item from the WhatsApp Trigger\nconst item = $input.first().json;\n\n// Check if a message exists in the payload\nif (!item.messages || item.messages.length === 0) {\n  return []; // Stop execution if it's a status update, not a text message\n}\n\nconst messageData = item.messages[0];\n\n// Extract the text body (fallback to empty string if missing)\nconst rawText = messageData.text?.body || \"\";\n\n// Extract the sender's phone number and strip any non-digit characters (e.g., '+')\nconst rawPhone = String(messageData.from || \"\").replace(/\\D/g, \"\");\n\n// Output a clean, flat JSON object for the rest of the workflow\nreturn [{\n  json: {\n    phone: rawPhone,\n    message: rawText,\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        320
+      ],
+      "id": "eafd2579-ab74-4da3-a0f6-e9e1dd9faeb1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "session_state",
+        "filterType": "string",
+        "filterString": "=phone=eq.{{ $('Code in JavaScript').first().json.phone }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        320
+      ],
+      "id": "ccafc9e3-e906-4fe0-b9a1-edac822fc1d2",
+      "name": "Get many rows",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "647ad54d-5511-4f3e-a163-de8cde3780bb",
+              "leftValue": "={{ $('Get many rows').first().json.current_state }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        320
+      ],
+      "id": "e3c2fd9f-3ed6-4180-8803-6b5b382ec8be",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\d+\\s+[a-zA-Z0-9_-]+\\s+\\d+$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "id": "d7824a84-ac51-4dec-8ebe-9de224b5490f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "User Order"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d734115d-3955-4276-9963-f423e13bb189",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\d+\\s+\\d+$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Admin Delivery"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bb681f95-edad-4ba7-baa9-0d2be1fcac8a",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\/edit\\s+id\\s+\\d+$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Admin Edit"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "69584751-5805-4e13-b48e-ace74cab8613",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\d+\\s+\\/paid(\\s+\\d+)?$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Admin Payment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "735ce7f6-c33f-4724-9226-ed142b39c9ea",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\/unpaid\\s+\\d+$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Check Unpaid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "45f8e8a2-05f9-4ce0-abbf-15dcd8f531ea",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\d+\\s+\\/(pesa|deposit|history)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Status of Order"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4a42203d-33a1-480a-8dbf-8f82e470ba95",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^\\/(ai|exit ai)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "AI Toggle"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b0afba31-0fdf-4305-8226-d2a6a523cd93",
+                    "leftValue": "={{ $('Code in JavaScript').first().json.message }}",
+                    "rightValue": "^(\\.|\\/help)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Help Menu"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        528
+      ],
+      "id": "cb09c905-e278-45cf-ae5e-6436b97cc239",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const message = $('Code in JavaScript').first().json.message;\nconst phone = $('Code in JavaScript').first().json.phone;\n\nconst parts = message.trim().split(/\\s+/);\n\nreturn {\n  json: {\n    user_id: parseInt(parts[0]),\n    user_pass: parts[1].toLowerCase(),\n    bottles: parseInt(parts[2]),\n    phone: phone\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -112
+      ],
+      "id": "4f37df58-40bb-43b4-82cc-71c18592ce33",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "users",
+        "limit": 1,
+        "filterType": "=id=eq.{{ $json.user_id }}&pass=eq.{{ $json.user_pass }}&phone=eq.{{ $json.phone }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        864,
+        -112
+      ],
+      "id": "dcda0c24-3231-4821-9306-03af11624ee4",
+      "name": "Get many rows1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "61ca5ba0-fe31-4b3e-a9d7-9edf083bdd67",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        -112
+      ],
+      "id": "86ee4b21-645f-42ef-a5ce-62086fe8ffb0",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript1').item.json.phone }}",
+        "textBody": "Error: Invalid User ID or password. Please try again.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        -96
+      ],
+      "id": "f50dae41-c740-4c68-baf0-4d410f7c5219",
+      "name": "Send message",
+      "webhookId": "b53aa816-9473-4590-bac9-be834d3a5b64",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "active_orders",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "no_of_bottles",
+              "fieldValue": "={{ $('Code in JavaScript1').item.json.bottles }}"
+            },
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Code in JavaScript1').item.json.user_id }}"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $('Get many rows1').item.json.name }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ Number($('Code in JavaScript1').first().json.bottles) >= Number($('Get many rows1').first().json.deposit)-1 ? 'urgent' : 'normal' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -304
+      ],
+      "id": "565d829f-0598-4b12-8ddb-46e32936d545",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript1').item.json.phone }}",
+        "textBody": "=✅ Order Confirmed!  We have received your order for {{ $('Code in JavaScript1').item.json.bottles }} bottle(s). We will notify you when it is out for delivery.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        -304
+      ],
+      "id": "a3ad1de6-91b6-4488-a7e1-40e43ca15183",
+      "name": "Send message1",
+      "webhookId": "b5251fe4-7a89-4f85-b594-bf5d142e7ec0",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const message = $('Code in JavaScript').first().json.message;\nconst phone = $('Code in JavaScript').first().json.phone;\n\nconst parts = message.trim().split(/\\s+/);\n\nreturn {\n  json: {\n    user_id: parseInt(parts[0]),\n    delivered_bottles: parseInt(parts[1]),\n    admin_phone: phone\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        176
+      ],
+      "id": "744fef55-c748-49f8-bce7-6b6de0b4d5f7",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "active_orders",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Code in JavaScript2').first().json.user_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        176
+      ],
+      "id": "c302849b-5c71-4195-9dd3-b04bc8ba5734",
+      "name": "Get many rows2",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "completed_orders",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.user_id }}"
+            },
+            {
+              "fieldId": "no_of_bottles",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.delivered_bottles }}"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $json.name }}"
+            },
+            {
+              "fieldId": "amount",
+              "fieldValue": "={{ $('Code in JavaScript2').item.json.delivered_bottles * 90 }}"
+            },
+            {
+              "fieldId": "payment_status",
+              "fieldValue": "Unpaid"
+            },
+            {
+              "fieldId": "name",
+              "fieldValue": "={{ $('Get many rows8').first().json.name }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        176
+      ],
+      "id": "1017635e-8839-43bb-822e-c4dabb907e1f",
+      "name": "Create a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0e45b7a8-69cd-409b-bce5-4b45262a7a8b",
+              "leftValue": "={{ $('Code in JavaScript2').item.json.delivered_bottles }}",
+              "rightValue": "={{ $('Get many rows2').item.json.no_of_bottles }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "e0dd416a-ccbb-4018-97c5-1f4d90908a76",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "56d30454-bb89-44d9-bc26-f09e6bd968d5",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1888,
+        112
+      ],
+      "id": "5bc15e34-345b-4ca1-b95a-f87d7bbbec68",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_orders",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_uid",
+              "condition": "eq",
+              "keyValue": "={{ $('Get many rows2').first().json.order_uid }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "no_of_bottles",
+              "fieldValue": "={{ $('Get many rows2').first().json.no_of_bottles - $('Code in JavaScript2').first().json.delivered_bottles }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -80
+      ],
+      "id": "1faccc5b-5d70-451b-b801-e299573a1965",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_orders",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "order_uid",
+              "condition": "eq",
+              "keyValue": "={{ $('Get many rows2').first().json.order_uid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        160
+      ],
+      "id": "383161c4-f233-478b-9e69-da52b2451baa",
+      "name": "Delete a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript2').item.json.admin_phone }}",
+        "textBody": "=✅ *Delivery Logged Successfully*  User ID: {{ $('Code in JavaScript2').first().json.user_id }} Bottles Delivered: {{ $('Code in JavaScript2').first().json.delivered_bottles }}  The database has been updated! 🚰",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        160
+      ],
+      "id": "f50654fc-1cf7-4bd4-a8a9-18520cfb5736",
+      "name": "Send message2",
+      "webhookId": "a11d3b89-ba16-4786-9960-278b2d5518ca",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const message = $('Code in JavaScript').first().json.message.trim();\nconst phone = $('Code in JavaScript').first().json.phone;\n\nconst match = message.match(/\\d+/);\nconst userId = match ? parseInt(match[0]) : null;\n\nreturn {\n  json: {\n    target_user_id: userId,\n    admin_phone: phone,\n    step: 'awaiting_field'\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        416
+      ],
+      "id": "3e52de2c-28b7-48d8-b0b8-c99917a2e059",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "tableId": "admin_sessions",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "admin_phone",
+              "fieldValue": "={{ $json.admin_phone }}"
+            },
+            {
+              "fieldId": "target_user_id",
+              "fieldValue": "={{ $json.target_user_id }}"
+            },
+            {
+              "fieldId": "step",
+              "fieldValue": "={{ $json.step }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        416
+      ],
+      "id": "84c59c21-7b3a-4a27-a3a7-04bdf3ba90f7",
+      "name": "Create a row2",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript3').item.json.admin_phone }}",
+        "textBody": "=⚙️ *Edit Mode Started*\nTarget User ID: {{ $('Code in JavaScript3').item.json.target_user_id }}\n\nPlease reply with the exact name of the field you want to edit:\n- name\n- phone\n- address",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1152,
+        416
+      ],
+      "id": "492cfb50-bf18-4914-83d2-efcf55a1eb92",
+      "name": "Send message and wait for response",
+      "webhookId": "5ddf5757-e963-4296-8792-eee5341abb5d",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "admin_sessions",
+        "limit": 1,
+        "filterType": "string",
+        "filterString": "=admin_phone=eq.{{ $json.phone }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        -80
+      ],
+      "id": "531a82a6-bb52-41a9-81bb-5d3e45f3155d",
+      "name": "Get many rows4",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1cee89a5-5367-46d9-a5b3-0b8a3ae5edec",
+              "leftValue": "={{ $json.step }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -992,
+        -80
+      ],
+      "id": "b043db44-ad3c-47e9-b05e-51248cf762ac",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": "awaiting_field",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "awaiting_field"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.step }}",
+                    "rightValue": "awaiting_value",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "awaiting_value"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -800,
+        -224
+      ],
+      "id": "499b757b-e23e-4f37-a115-c6d0dae626f3",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Code in JavaScript').item.json.message.trim().toLowerCase() }}",
+              "rightValue": "name",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $('Code in JavaScript').item.json.message.trim().toLowerCase() }}",
+              "rightValue": "phone",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c3",
+              "leftValue": "={{ $('Code in JavaScript').item.json.message.trim().toLowerCase() }}",
+              "rightValue": "address",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -576,
+        -288
+      ],
+      "id": "d4ee17bb-1708-47d5-81a0-4c69dd9490c4",
+      "name": "If4 Validation"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "admin_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "admin_phone",
+              "condition": "eq",
+              "keyValue": "={{ $('Code in JavaScript').item.json.phone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "target_field",
+              "fieldValue": "={{ $('Code in JavaScript').item.json.message.trim().toLowerCase() }}"
+            },
+            {
+              "fieldId": "step",
+              "fieldValue": "awaiting_value"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -480
+      ],
+      "id": "7a4f4a09-c03b-4e69-88f8-867a8ff801e0",
+      "name": "Update Session Field",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').item.json.phone }}",
+        "textBody": "=Got it. You are updating the *{{ $('Code in JavaScript').item.json.message.trim().toLowerCase() }}*.\n\nPlease reply with the new value you want to save:",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        -480
+      ],
+      "id": "c90959b3-efb8-4f6c-b592-5955c7cd6db7",
+      "name": "Send Prompt Success",
+      "webhookId": "8b73adef-a56b-4d53-804b-66e6b4ec254b",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').item.json.phone }}",
+        "textBody": "⚠️ Invalid selection.\n\nPlease reply with exactly one of these words:\n- name\n- phone\n- address",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -352,
+        -304
+      ],
+      "id": "4156345b-f010-4c48-bad9-39ba839dfb2d",
+      "name": "Send Prompt Error",
+      "webhookId": "36a3374d-66c0-41a9-9b4d-76ab16a8149b",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const newValue = $('Code in JavaScript').first().json.message.trim();\nconst session = $('Get many rows4').first().json;\nconst fieldName = session.target_field;\n\nreturn {\n  json: {\n    target_user_id: session.target_user_id,\n    target_field: fieldName,\n    new_value: newValue,\n    admin_phone: session.admin_phone,\n    [fieldName]: newValue  // This dynamically adds \"address\": \"123 Main St\" to the root!\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        -128
+      ],
+      "id": "4cba2566-c8df-4857-9cb5-998da730ec9b",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "users",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.target_user_id }}"
+            }
+          ]
+        },
+        "dataToSend": "autoMapInputData",
+        "inputsToIgnore": "target_user_id, target_field, new_value, admin_phone"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -128
+      ],
+      "id": "9e602b3c-b21f-4ea1-9a68-9934874acfd3",
+      "name": "Update a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "admin_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "admin_phone",
+              "condition": "eq",
+              "keyValue": "={{ $('Code in JavaScript4').item.json.admin_phone }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -128
+      ],
+      "id": "09b8fe6a-b0c8-4463-9be8-935a5f390647",
+      "name": "Delete a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').item.json.phone }}",
+        "textBody": "=✅ *Update Successful!*  User ID: {{ $json.target_user_id }} Updated Field: {{ $json.target_field }} New Value: {{ $json.new_value }}  You have exited Edit Mode.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        -128
+      ],
+      "id": "04036106-d9f4-4bc2-8b11-ce3a9b708a62",
+      "name": "Send message3",
+      "webhookId": "d67c958c-288c-4cb6-a25d-606610c5e5f2",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const originalData = $('Code in JavaScript').first().json;\nconst message = originalData.message.trim().toLowerCase();\nconst phone = originalData.phone;\n\nconst isEnablingAI = (message === '/ai');\n\nreturn {\n  json: {\n    phone: phone,\n    current_state: isEnablingAI ? 'ai_mode' : \"\", \n    reply_message: isEnablingAI \n      ? \"🤖 *AI Mode Activated!*\\n\\nYou are now chatting with the AI assistant. Type anything to begin, or type */exit ai* to return to the main menu.\" \n      : \"👋 *AI Mode Deactivated.*\\n\\nYou are back to the standard chat.\"\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        1472
+      ],
+      "id": "d5442e61-a2c2-4737-acc9-ef0778fc988d",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c119ca0b-4f16-444c-bd29-a78dd9273ee4",
+              "leftValue": "={{ $('Get many rows').first().json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        912,
+        1472
+      ],
+      "id": "4a44571a-1ccb-4f93-b7fe-62ac32cbd6ce",
+      "name": "If4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "session_state",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $json.phone }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_state",
+              "fieldValue": "={{ $json.current_state }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        1376
+      ],
+      "id": "e8ab2b1e-9ad8-4079-9d4b-4bb7bf9f7733",
+      "name": "Update a row2",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "session_state",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "phone",
+              "fieldValue": "={{ $json.phone }}"
+            },
+            {
+              "fieldId": "current_state",
+              "fieldValue": "={{ $json.current_state }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        1568
+      ],
+      "id": "383f1b6e-a9f7-4546-9434-d6e326b640a4",
+      "name": "Create a row3",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "textBody": "={{ $('Code in JavaScript5').item.json.reply_message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        1488
+      ],
+      "id": "768d8dcf-16f9-4f78-8a8d-f8a35f7dbf42",
+      "name": "Send message4",
+      "webhookId": "c9839a7c-3f88-4110-8c78-a3f0863e2e88",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Code in JavaScript').first().json.message }}",
+        "options": {
+          "systemMessage": "You are an AI assistant for a water delivery service. \nYou help users check their order status, balance, and account details by querying the PostgreSQL database.\nAvailable tables: \n- users (id, name, phone, address)\n- active_orders (order_uid, id, no_of_bottles, priority)\n- completed_orders (order_uid, id, no_of_bottles, amount, payment_status)\n\nAlways be polite, concise, and format your responses cleanly for WhatsApp. \nIf a user types exactly \"/exit ai\", do not query the database. Just reply: \"To exit AI mode, please send /exit ai as a separate message.\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        944
+      ],
+      "id": "d1f1c04f-c3a2-4e02-978a-1c4f7501fc71",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -160,
+        1168
+      ],
+      "id": "a0de8a50-bf4f-452a-baf9-09be6ebc1277",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ZT0O5kGjHjzAMyWN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Code in JavaScript').first().json.phone }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -16,
+        1168
+      ],
+      "id": "3809065b-49e2-451a-9a66-3f716808484c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8f8ababe-3f95-46a7-a4ad-e941628b4efe",
+              "leftValue": "={{ $('Code in JavaScript').first().json.message.trim().toLowerCase() }}",
+              "rightValue": "/exit ai",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        608
+      ],
+      "id": "6d7c9a9a-6b82-440b-b227-f4f42125fa78",
+      "name": "If5"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').first().json.phone }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        944
+      ],
+      "id": "f470347e-a1cf-4a26-b09b-26a4e1cf8480",
+      "name": "Send message5",
+      "webhookId": "888f2a54-d2bc-4484-a36a-f9064e84dc52",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Useful for querying the public PostgreSQL database schema to retrieve or analyze data across all application tables including users, active orders, completed orders, and session states.",
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Table', ``, 'string') }}",
+          "mode": "name"
+        },
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        112,
+        1120
+      ],
+      "id": "707ffcf0-e3c2-42ce-badb-e23ce3d6239e",
+      "name": "Select rows from a table in Postgres",
+      "credentials": {
+        "postgres": {
+          "id": "oRoxT0XPboZqUUbV",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').first().json.phone }}",
+        "textBody": "=*💧 Water Delivery Bot Menu 💧*\n\nHere are the commands you can use:\n\n*👤 Customer Commands:*\n• *[ID] [Passwprd] [Quantity]* - Place a new order (e.g., 209 Pass 5).\n• *[ID] /history* - Check your order status (also accepts /pesa or /deposit).\n• */ai* - Talk to our smart AI assistant! (Type */exit ai* to leave).\n• */help* or *.* - Show this menu.\n\n*🛠️ Admin Commands:*\n• *[ID] [Quantity]* - Log a new delivery (e.g., 209 5).\n• */edit id [ID]* - Edit a specific user's order (e.g., /edit id 209).\n• *[ID] /paid* - Mark an order as fully paid (e.g., 209 /paid).\n• *[ID] /paid [amount]* - Log a partial payment (e.g., 209 /paid 10).\n• */unpaid [ID]* - View total unpaid balance for a specific user (e.g., /unpaid 209).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        1696
+      ],
+      "id": "917378f1-21fa-4352-93b3-654f55db8667",
+      "name": "Send message6",
+      "webhookId": "0c56a89c-e573-4f74-9d9d-bbe741d10804",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "users",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $('Code in JavaScript').first().json.phone }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1120
+      ],
+      "id": "13e2a1bc-071c-473c-9d76-5d5c83aafe44",
+      "name": "Get many rows3",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "active_orders",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        1120
+      ],
+      "id": "bb3884b8-fa8a-4a7e-8494-dbae9af8c7e3",
+      "name": "Get many rows5",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5596b5d1-89c7-43b5-abee-cb3ccc831552",
+              "leftValue": "={{ $json.no_of_bottles }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        1120
+      ],
+      "id": "06260812-e8be-4659-8384-cce8bb091304",
+      "name": "If6"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').first().json.phone }}",
+        "textBody": "=📦 *Order Update* \nYou currently have an active order for *{{ $json.no_of_bottles }} bottles*. We will deliver them soon!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        1024
+      ],
+      "id": "9f6de3f1-d802-4bce-b1ac-19085a30cdee",
+      "name": "Send message7",
+      "webhookId": "2c237509-239a-4cf0-964a-ac8b094134e2",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').first().json.phone }}",
+        "textBody": "=You do not have any active water orders right now. Reply with *Order* to place a new one, or */ai* to ask me a specific question!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        1216
+      ],
+      "id": "67698986-3aeb-4563-9185-119c74958733",
+      "name": "Send message8",
+      "webhookId": "48ca11c6-e60f-4d9e-849e-6d5533456538",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Grab message (e.g., \"209 /paid\" or \"209 /paid 10\")\nconst message = $('Code in JavaScript').first().json.message.trim().toLowerCase();\nconst parts = message.split(' ');\n\nconst orderId = parts[0]; // Gets \"209\"\n// Check if there is a 3rd part (the amount)\nconst amountToDeduct = parts[2] ? parseFloat(parts[2]) : null;\n\nreturn {\n  json: {\n    order_id: orderId,\n    is_partial: amountToDeduct !== null,\n    deduction: amountToDeduct\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        656
+      ],
+      "id": "3ddf180d-d7b0-422b-9bec-d610c962f4e7",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "completed_orders",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "row_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.row_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "payment_status",
+              "fieldValue": "={{ $json.new_status }}"
+            },
+            {
+              "fieldId": "amount",
+              "fieldValue": "={{ $json.new_amount }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        656
+      ],
+      "id": "f4810ced-65d9-47e1-8a99-b84f65eaefeb",
+      "name": "Update a row3",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').first().json.phone }}",
+        "textBody": "={{ $('Code in JavaScript7').item.json.reply_message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        656
+      ],
+      "id": "ca01e6f5-8f9c-4288-acaf-0c2d2d2826b9",
+      "name": "Send message9",
+      "webhookId": "4243b301-4c82-41dc-8165-d1d454f47926",
+      "executeOnce": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "completed_orders",
+        "returnAll": true,
+        "orderBy": "date.asc",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.order_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        656
+      ],
+      "id": "3712423a-f650-4595-801f-d22b7cd78a9e",
+      "name": "Get many rows6",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const parsedInput = $('Code in JavaScript6').first().json; \nconst items = $input.all();\n\nif (items.length === 0) return [];\n\nlet paymentRemaining = parsedInput.is_partial ? parsedInput.deduction : Infinity;\nlet totalRemainingBalance = 0;\n\n// Pass 1: Calculate deductions across all unpaid orders\nitems.forEach(item => {\n    let amountDue = Number(item.json.amount || 0);\n    \n    if (paymentRemaining > 0 && amountDue > 0) {\n        if (paymentRemaining >= amountDue) {\n            // Fully pays this specific order\n            paymentRemaining -= amountDue;\n            item.json.new_amount = 0;\n            item.json.new_status = 'Paid';\n        } else {\n            // Partially pays this specific order\n            item.json.new_amount = amountDue - paymentRemaining;\n            item.json.new_status = 'Unpaid';\n            paymentRemaining = 0;\n        }\n    } else {\n        // No payment left to apply, keep original values\n        item.json.new_amount = amountDue;\n        item.json.new_status = item.json.payment_status;\n    }\n    \n    totalRemainingBalance += item.json.new_amount;\n});\n\n// Pass 2: Format output for Supabase and WhatsApp\nreturn items.map(item => {\n    return {\n        json: {\n            row_id: item.json.row_id,\n            new_amount: item.json.new_amount,\n            new_status: item.json.new_status,\n            reply_message: parsedInput.is_partial \n                ? `✅ *Payment Logged*\\n\\nRs. ${parsedInput.deduction} applied to ID *${parsedInput.order_id}*.\\nRemaining Total Balance: *Rs. ${totalRemainingBalance}*`\n                : `✅ *Payment Completed*\\n\\nAll orders for ID *${parsedInput.order_id}* have been fully paid.`\n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        656
+      ],
+      "id": "9b388520-08f4-4305-a744-ba8de7038ba2",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const message = $('Code in JavaScript').first().json.message.trim().toLowerCase();\nconst userId = message.split(' ')[1];\n\nreturn {\n  json: {\n    user_id: userId\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        848
+      ],
+      "id": "7dbb0de3-9207-4118-a32b-a0abe42d904f",
+      "name": "Code in JavaScript8"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "completed_orders",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.user_id }}"
+            },
+            {
+              "keyName": "payment_status",
+              "condition": "eq",
+              "keyValue": "Unpaid"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        848
+      ],
+      "id": "319c2b92-1f37-4ac8-ac2c-a3f1d19dc354",
+      "name": "Get many rows7",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst userId = $('Code in JavaScript8').first().json.user_id; // Update this node name to match Step 2!\n\nlet totalUnpaid = 0;\nlet orderCount = 0;\n\nitems.forEach(item => {\n    // Add the amount of each unpaid row to the total\n    totalUnpaid += Number(item.json.amount || 0);\n    orderCount++;\n});\n\nreturn {\n    json: {\n        user_id: userId,\n        total_unpaid: totalUnpaid,\n        order_count: orderCount\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        848
+      ],
+      "id": "e1528a27-e197-449e-a756-4a75c4a08663",
+      "name": "Code in JavaScript9"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript').item.json.phone }}",
+        "textBody": "=💰 *Unpaid Balance Report*\nID *{{ $json.user_id }}* has *{{ $json.order_count }}* unpaid order(s).\nTotal Amount Due: *Rs. {{ $json.total_unpaid }}*",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        848
+      ],
+      "id": "1b64b30f-01a8-4092-b826-e0d1c893e823",
+      "name": "Send message10",
+      "webhookId": "3e837b23-b603-45b9-b712-5829241e8c43",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e72bed67-f248-44c9-a5a7-9be85d184a06",
+              "leftValue": "={{ $('Get many rows2').first().json.no_of_bottles }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1600,
+        176
+      ],
+      "id": "15e6c9cb-d03f-4946-80d4-c0f0182c70b0",
+      "name": "If7"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1159521637254553",
+        "recipientPhoneNumber": "={{ $('Code in JavaScript2').item.json.admin_phone }}",
+        "textBody": "=✅ *Direct Delivery Logged*\n\nUser ID *{{ $('Code in JavaScript2').first().json.user_id }}* had no active order, but the delivery of *{{ $('Code in JavaScript2').first().json.delivered_bottles }}* bottles has been successfully added to completed orders.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1888,
+        304
+      ],
+      "id": "03fc4475-04bb-41ea-aa7f-142e8a2da9fd",
+      "name": "Send message11",
+      "webhookId": "bca4eedb-8fcc-4e7a-821e-c52fcbb950e0",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CZN4KS8DQhQ59bZn",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "users",
+        "limit": 1,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.user_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        176
+      ],
+      "id": "ab66ac78-d8b2-48e3-b54c-59293f732c49",
+      "name": "Get many rows8",
+      "credentials": {
+        "supabaseApi": {
+          "id": "LAJBBFvxQymroOsT",
+          "name": "Supabase account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get many rows4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows4": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "If4 Validation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4 Validation": {
+      "main": [
+        [
+          {
+            "node": "Update Session Field",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Prompt Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Session Field": {
+      "main": [
+        [
+          {
+            "node": "Send Prompt Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "If5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get many rows3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Get many rows1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Get many rows8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows2": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row1": {
+      "main": [
+        [
+          {
+            "node": "If7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a row": {
+      "main": [
+        [
+          {
+            "node": "Send message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Send message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Create a row2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row2": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Update a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row1": {
+      "main": [
+        [
+          {
+            "node": "Delete a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a row1": {
+      "main": [
+        [
+          {
+            "node": "Send message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "If4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If4": {
+      "main": [
+        [
+          {
+            "node": "Update a row2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a row3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row3": {
+      "main": [
+        [
+          {
+            "node": "Send message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row2": {
+      "main": [
+        [
+          {
+            "node": "Send message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If5": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select rows from a table in Postgres": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows3": {
+      "main": [
+        [
+          {
+            "node": "Get many rows5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows5": {
+      "main": [
+        [
+          {
+            "node": "If6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If6": {
+      "main": [
+        [
+          {
+            "node": "Send message7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "Get many rows6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row3": {
+      "main": [
+        [
+          {
+            "node": "Send message9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows6": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "Update a row3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript8": {
+      "main": [
+        [
+          {
+            "node": "Get many rows7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows7": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript9": {
+      "main": [
+        [
+          {
+            "node": "Send message10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If7": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows8": {
+      "main": [
+        [
+          {
+            "node": "Get many rows2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8485f67e-f556-4e37-90c9-717696dfd62f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3559f075fba52395c24ba3e7a9b662f2f332e5dd8043f673fd9132118a4cc569"
+  },
+  "nodeGroups": [],
+  "id": "1LMl0WZp24cnqbsd",
+  "tags": []
+}
